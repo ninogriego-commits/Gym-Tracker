@@ -1,0 +1,1203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Iron Log — Gym Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0c0c0c;
+  --surface: #141414;
+  --surface2: #1c1c1c;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.12);
+  --text: #f0ede8;
+  --muted: #666;
+  --accent: #e8d5b0;
+  --accent2: #c4a96e;
+  --red: #e05252;
+  --green: #4fc97a;
+  --blue: #5b9cf6;
+  --orange: #f5a623;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── NOISE OVERLAY ── */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  opacity: 0.03;
+  pointer-events: none;
+  z-index: 999;
+}
+
+/* ── HEADER ── */
+header {
+  padding: 2rem 2rem 1.5rem;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.logo {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 3rem;
+  letter-spacing: 2px;
+  color: var(--accent);
+  line-height: 1;
+}
+.logo span { color: var(--muted); font-size: 1.6rem; letter-spacing: 4px; display: block; }
+.header-date {
+  text-align: right;
+  font-size: 0.75rem;
+  color: var(--muted);
+  font-family: 'DM Mono', monospace;
+  line-height: 1.8;
+}
+.header-date strong { color: var(--text); font-size: 0.9rem; display: block; }
+
+/* ── LAYOUT ── */
+.main {
+  display: grid;
+  grid-template-columns: 1fr 380px;
+  gap: 0;
+  min-height: calc(100vh - 100px);
+}
+.left-panel { border-right: 1px solid var(--border); }
+.right-panel { background: var(--surface); }
+
+/* ── TABS ── */
+.tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+}
+.tab-btn {
+  padding: 1rem 1.5rem;
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  transition: all 0.2s;
+}
+.tab-btn:hover { color: var(--text); }
+.tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+/* ── SECTION ── */
+.section { display: none; padding: 1.5rem 2rem; }
+.section.active { display: block; }
+
+/* ── ADD WORKOUT FORM ── */
+.section-label {
+  font-size: 0.65rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 1rem;
+  font-family: 'DM Mono', monospace;
+}
+.field-group { margin-bottom: 1.25rem; }
+.field-label {
+  font-size: 0.72rem;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 0.4rem;
+  display: block;
+}
+input, select {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.9rem;
+  padding: 0.7rem 0.9rem;
+  border-radius: 4px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+input:focus, select:focus { border-color: var(--accent2); }
+input::placeholder { color: #444; }
+select option { background: var(--surface2); }
+.form-row { display: grid; gap: 0.75rem; }
+.form-row.cols-2 { grid-template-columns: 1fr 1fr; }
+.form-row.cols-3 { grid-template-columns: 1fr 1fr 1fr; }
+
+/* ── EXERCISE ROWS ── */
+.exercise-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 1rem; }
+.exercise-row {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 14px;
+  position: relative;
+}
+.exercise-row:hover { border-color: var(--border2); }
+.ex-main { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.ex-name-input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--border2);
+  border-radius: 0;
+  padding: 4px 0;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--text);
+}
+.ex-name-input:focus { border-bottom-color: var(--accent2); outline: none; }
+.muscle-badge {
+  font-size: 0.62rem;
+  padding: 2px 8px;
+  border-radius: 20px;
+  background: rgba(232,213,176,0.1);
+  color: var(--accent);
+  font-family: 'DM Mono', monospace;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+/* per-set table */
+.sets-table { width: 100%; border-collapse: collapse; }
+.sets-table th {
+  font-size: 0.6rem;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-family: 'DM Mono', monospace;
+  font-weight: 400;
+  padding: 0 4px 6px;
+  text-align: center;
+}
+.sets-table th.set-num-col { width: 32px; text-align: center; }
+.sets-table th.del-col { width: 28px; }
+.sets-table td { padding: 3px 4px; }
+.sets-table td.set-num {
+  text-align: center;
+  font-size: 0.7rem;
+  color: var(--muted);
+  font-family: 'DM Mono', monospace;
+  width: 28px;
+}
+.sets-table input {
+  padding: 5px 6px;
+  font-size: 0.82rem;
+  font-family: 'DM Mono', monospace;
+  text-align: center;
+  border-radius: 4px;
+}
+.set-del-btn {
+  background: none;
+  border: none;
+  color: #333;
+  cursor: pointer;
+  font-size: 13px;
+  padding: 3px 5px;
+  border-radius: 3px;
+  display: block;
+  margin: 0 auto;
+}
+.set-del-btn:hover { color: var(--red); background: rgba(224,82,82,0.08); }
+.add-set-btn {
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-family: 'DM Sans', sans-serif;
+  cursor: pointer;
+  padding: 4px 0 0 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+}
+.add-set-btn:hover { color: var(--accent); }
+.del-ex {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  background: none;
+  border: none;
+  color: #2a2a2a;
+  cursor: pointer;
+  font-size: 14px;
+  padding: 2px 5px;
+  border-radius: 3px;
+  line-height: 1;
+}
+.del-ex:hover { color: var(--red); background: rgba(224,82,82,0.1); }
+
+/* ── BUTTONS ── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0.7rem 1.2rem;
+  border-radius: 4px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.82rem;
+  font-weight: 500;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  border: none;
+  transition: all 0.15s;
+}
+.btn-ghost {
+  background: transparent;
+  border: 1px solid var(--border2);
+  color: var(--muted);
+  width: 100%;
+  justify-content: center;
+}
+.btn-ghost:hover { border-color: var(--accent2); color: var(--accent); }
+.btn-primary {
+  background: var(--accent);
+  color: #0c0c0c;
+  width: 100%;
+  justify-content: center;
+  font-weight: 500;
+  margin-top: 0.5rem;
+}
+.btn-primary:hover { background: var(--accent2); }
+
+/* ── WORKOUT LOG ── */
+.log-entry {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  margin-bottom: 10px;
+  overflow: hidden;
+  cursor: pointer;
+  transition: border-color 0.2s;
+}
+.log-entry:hover { border-color: var(--border2); }
+.log-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  background: var(--surface2);
+}
+.log-title { font-size: 0.95rem; font-weight: 500; }
+.log-meta { display: flex; gap: 8px; align-items: center; }
+.log-date { font-size: 0.72rem; color: var(--muted); font-family: 'DM Mono', monospace; }
+.log-dur {
+  font-size: 0.7rem;
+  padding: 2px 8px;
+  border-radius: 20px;
+  background: rgba(255,255,255,0.06);
+  color: var(--muted);
+  font-family: 'DM Mono', monospace;
+}
+.log-body { padding: 12px 16px; display: none; }
+.log-body.open { display: block; }
+.log-ex-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.85rem;
+}
+.log-ex-row:last-child { border-bottom: none; }
+.log-ex-name { color: var(--text); }
+.log-ex-stats { color: var(--muted); font-family: 'DM Mono', monospace; font-size: 0.78rem; }
+.log-muscles { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+.log-muscle-tag {
+  font-size: 0.65rem;
+  padding: 2px 9px;
+  border-radius: 20px;
+  font-family: 'DM Mono', monospace;
+}
+.del-workout {
+  background: none;
+  border: 1px solid rgba(224,82,82,0.3);
+  color: var(--red);
+  font-size: 0.72rem;
+  padding: 3px 10px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-family: 'DM Sans', sans-serif;
+  margin-top: 10px;
+}
+.del-workout:hover { background: rgba(224,82,82,0.1); }
+
+/* ── RIGHT PANEL — MUSCLE MAP ── */
+.panel-header {
+  padding: 1.25rem 1.5rem;
+  border-bottom: 1px solid var(--border);
+}
+.panel-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.4rem;
+  letter-spacing: 2px;
+  color: var(--accent);
+}
+.panel-sub { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+.muscle-map-wrap { padding: 1.5rem; }
+.body-svg-wrap {
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+  margin-bottom: 1.5rem;
+}
+
+/* ── MUSCLE HEAT BARS ── */
+.muscle-bars { padding: 0 1.5rem 1.5rem; }
+.muscle-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.muscle-bar-name {
+  font-size: 0.72rem;
+  color: var(--muted);
+  width: 90px;
+  flex-shrink: 0;
+  font-family: 'DM Mono', monospace;
+}
+.muscle-bar-track {
+  flex: 1;
+  height: 4px;
+  background: rgba(255,255,255,0.05);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.muscle-bar-fill {
+  height: 100%;
+  border-radius: 2px;
+  background: var(--accent2);
+  transition: width 0.5s ease;
+}
+.muscle-bar-fill.top { background: var(--accent); }
+.muscle-bar-val {
+  font-size: 0.7rem;
+  color: var(--muted);
+  width: 24px;
+  text-align: right;
+  font-family: 'DM Mono', monospace;
+}
+
+/* ── STATS SECTION ── */
+.stats-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 1.5rem;
+}
+.stat-card {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 1rem;
+}
+.stat-val {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 2.2rem;
+  color: var(--accent);
+  letter-spacing: 1px;
+  line-height: 1;
+}
+.stat-lbl { font-size: 0.7rem; color: var(--muted); margin-top: 4px; }
+
+/* ── EMPTY ── */
+.empty {
+  text-align: center;
+  padding: 3rem 1rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.empty svg { margin-bottom: 1rem; opacity: 0.3; }
+
+/* ── WEEK SELECTOR ── */
+.week-nav {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 1.25rem;
+}
+.week-nav button {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  padding: 5px 12px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 1rem;
+  line-height: 1;
+}
+.week-nav button:hover { border-color: var(--border2); color: var(--text); }
+.week-nav span {
+  font-size: 0.78rem;
+  color: var(--text);
+  font-family: 'DM Mono', monospace;
+  flex: 1;
+  text-align: center;
+}
+
+/* ── TOAST ── */
+.toast {
+  position: fixed;
+  bottom: 2rem;
+  left: 50%;
+  transform: translateX(-50%) translateY(100px);
+  background: var(--accent);
+  color: #0c0c0c;
+  padding: 0.7rem 1.5rem;
+  border-radius: 4px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  z-index: 1000;
+  transition: transform 0.3s ease;
+  pointer-events: none;
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+
+/* ── PERIOD FILTER ── */
+.period-tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 1rem;
+}
+.period-btn {
+  padding: 4px 12px;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  background: none;
+  color: var(--muted);
+  font-size: 0.72rem;
+  cursor: pointer;
+  font-family: 'DM Mono', monospace;
+  transition: all 0.15s;
+}
+.period-btn.active { background: var(--accent); color: #0c0c0c; border-color: var(--accent); }
+
+@media (max-width: 800px) {
+  .main { grid-template-columns: 1fr; }
+  .right-panel { border-top: 1px solid var(--border); }
+  .logo { font-size: 2rem; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="logo">Iron Log<span>Training Journal</span></div>
+  </div>
+  <div class="header-date">
+    <strong id="hDate"></strong>
+    <span id="hDay"></span>
+  </div>
+</header>
+
+<div class="main">
+  <!-- LEFT: TABS -->
+  <div class="left-panel">
+    <div class="tabs">
+      <button class="tab-btn active" onclick="showTab('add')">+ Log Workout</button>
+      <button class="tab-btn" onclick="showTab('history')">History</button>
+      <button class="tab-btn" onclick="showTab('stats')">Stats</button>
+    </div>
+
+    <!-- ADD WORKOUT -->
+    <div id="tab-add" class="section active">
+      <div class="section-label">New session</div>
+
+      <div class="form-row cols-2" style="margin-bottom:1.25rem">
+        <div class="field-group" style="margin:0">
+          <label class="field-label">Workout name</label>
+          <input id="wName" placeholder="e.g. Push day" />
+        </div>
+        <div class="field-group" style="margin:0">
+          <label class="field-label">Date</label>
+          <input type="date" id="wDate" />
+        </div>
+      </div>
+
+      <div class="form-row cols-2" style="margin-bottom:1.5rem">
+        <div class="field-group" style="margin:0">
+          <label class="field-label">Duration (mins)</label>
+          <input type="number" id="wDuration" placeholder="60" min="1" />
+        </div>
+        <div class="field-group" style="margin:0">
+          <label class="field-label">Session type</label>
+          <select id="wType">
+            <option value="strength">Strength</option>
+            <option value="hypertrophy">Hypertrophy</option>
+            <option value="cardio">Cardio</option>
+            <option value="hiit">HIIT</option>
+            <option value="mobility">Mobility</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="section-label">Exercises</div>
+      <div class="exercise-list" id="exList"></div>
+      <button class="btn btn-ghost" onclick="addExRow()" style="margin-bottom:1.25rem">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><line x1="7" y1="1" x2="7" y2="13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="1" y1="7" x2="13" y2="7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        Add exercise
+      </button>
+
+      <div class="field-group">
+        <label class="field-label">Notes (optional)</label>
+        <input id="wNotes" placeholder="How did it feel?" />
+      </div>
+
+      <button class="btn btn-primary" onclick="saveWorkout()">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 7l4 4 6-7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Save workout
+      </button>
+    </div>
+
+    <!-- HISTORY -->
+    <div id="tab-history" class="section">
+      <div class="section-label">Workout history</div>
+      <div class="week-nav">
+        <button onclick="changeWeek(-1)">‹</button>
+        <span id="weekLabel"></span>
+        <button onclick="changeWeek(1)">›</button>
+      </div>
+      <div id="historyList"></div>
+    </div>
+
+    <!-- STATS -->
+    <div id="tab-stats" class="section">
+      <div class="section-label">Overview</div>
+      <div class="stats-grid" id="statsGrid"></div>
+      <div class="section-label">Top exercises by volume</div>
+      <div id="topExercises"></div>
+    </div>
+  </div>
+
+  <!-- RIGHT: MUSCLE MAP -->
+  <div class="right-panel">
+    <div class="panel-header">
+      <div class="panel-title">Muscle Activation</div>
+      <div class="panel-sub" id="muscleSubtitle">All time — based on logged exercises</div>
+    </div>
+
+    <div class="muscle-map-wrap">
+      <div class="period-tabs">
+        <button class="period-btn active" onclick="setMusclePeriod('week',this)">This week</button>
+        <button class="period-btn" onclick="setMusclePeriod('month',this)">Month</button>
+        <button class="period-btn" onclick="setMusclePeriod('all',this)">All time</button>
+      </div>
+
+      <!-- SVG Body -->
+      <div class="body-svg-wrap" id="bodySvgWrap">
+        <!-- Front -->
+        <svg width="100" height="220" viewBox="0 0 100 220" id="svgFront">
+          <!-- head -->
+          <circle cx="50" cy="16" r="12" fill="#1c1c1c" stroke="#333" stroke-width="0.5"/>
+          <!-- neck -->
+          <rect x="44" y="27" width="12" height="8" rx="2" fill="#1c1c1c" stroke="#333" stroke-width="0.5"/>
+          <!-- torso -->
+          <rect x="28" y="35" width="44" height="50" rx="4" id="f-chest" fill="#1c1c1c" stroke="#333" stroke-width="0.5"/>
+          <!-- abs -->
+          <rect x="34" y="85" width="32" height="35" rx="3" id="f-abs" fill="#1c1c1c" stroke="#333" stroke-width="0.5"/>
+          <!-- left shoulder -->
+          <ellipse cx="22" cy="40" rx="9" ry="10" id="f-shoulders" fill="#1c1c1c" stroke="#333" stroke-width="0.5"/>
+          <!-- right shoulder -->
+          <ellipse cx="78" cy="40" rx="9" ry="10" fill="#1c1c1c" stroke="#333" stroke-width="0.5" data-muscle="shoulders"/>
+          <!-- left bicep -->
+          <rect x="10" y="50" width="11" height="28" rx="5" id="f-biceps" fill="#1c1c1c" stroke="#333" stroke-width="0.5"/>
+          <!-- right bicep -->
+          <rect x="79" y="50" width="11" height="28" rx="5" fill="#1c1c1c" stroke="#333" stroke-width="0.5" data-muscle="biceps"/>
+          <!-- left forearm -->
+          <rect x="8" y="80" width="9" height="22" rx="4" id="f-forearms" fill="#1c1c1c" stroke="#333" stroke-width="0.5"/>
+          <!-- right forearm -->
+          <rect x="83" y="80" width="9" height="22" rx="4" fill="#1c1c1c" stroke="#333" stroke-width="0.5" data-muscle="forearms"/>
+          <!-- left quad -->
+          <rect x="30" y="122" width="17" height="42" rx="6" id="f-quads" fill="#1c1c1c" stroke="#333" stroke-width="0.5"/>
+          <!-- right quad -->
+          <rect x="53" y="122" width="17" height="42" rx="6" fill="#1c1c1c" stroke="#333" stroke-width="0.5" data-muscle="quads"/>
+          <!-- left calf front -->
+          <rect x="31" y="167" width="14" height="32" rx="5" id="f-calves" fill="#1c1c1c" stroke="#333" stroke-width="0.5"/>
+          <!-- right calf front -->
+          <rect x="55" y="167" width="14" height="32" rx="5" fill="#1c1c1c" stroke="#333" stroke-width="0.5" data-muscle="calves"/>
+        </svg>
+        <!-- Back -->
+        <svg width="100" height="220" viewBox="0 0 100 220" id="svgBack">
+          <circle cx="50" cy="16" r="12" fill="#1c1c1c" stroke="#333" stroke-width="0.5"/>
+          <rect x="44" y="27" width="12" height="8" rx="2" fill="#1c1c1c" stroke="#333" stroke-width="0.5"/>
+          <!-- traps -->
+          <ellipse cx="50" cy="38" rx="22" ry="10" id="b-traps" fill="#1c1c1c" stroke="#333" stroke-width="0.5"/>
+          <!-- lats -->
+          <rect x="28" y="47" width="44" height="38" rx="4" id="b-lats" fill="#1c1c1c" stroke="#333" stroke-width="0.5"/>
+          <!-- lower back -->
+          <rect x="34" y="85" width="32" height="20" rx="3" id="b-lowerback" fill="#1c1c1c" stroke="#333" stroke-width="0.5"/>
+          <!-- left rear delt -->
+          <ellipse cx="22" cy="42" rx="9" ry="9" id="b-reardelt" fill="#1c1c1c" stroke="#333" stroke-width="0.5"/>
+          <!-- right rear delt -->
+          <ellipse cx="78" cy="42" rx="9" ry="9" fill="#1c1c1c" stroke="#333" stroke-width="0.5" data-muscle="shoulders"/>
+          <!-- left tricep -->
+          <rect x="10" y="52" width="11" height="28" rx="5" id="b-triceps" fill="#1c1c1c" stroke="#333" stroke-width="0.5"/>
+          <!-- right tricep -->
+          <rect x="79" y="52" width="11" height="28" rx="5" fill="#1c1c1c" stroke="#333" stroke-width="0.5" data-muscle="triceps"/>
+          <!-- glutes -->
+          <ellipse cx="50" cy="115" rx="22" ry="12" id="b-glutes" fill="#1c1c1c" stroke="#333" stroke-width="0.5"/>
+          <!-- left hamstring -->
+          <rect x="30" y="125" width="17" height="40" rx="6" id="b-hamstrings" fill="#1c1c1c" stroke="#333" stroke-width="0.5"/>
+          <!-- right hamstring -->
+          <rect x="53" y="125" width="17" height="40" rx="6" fill="#1c1c1c" stroke="#333" stroke-width="0.5" data-muscle="hamstrings"/>
+          <!-- left calf -->
+          <rect x="31" y="168" width="14" height="31" rx="5" id="b-calves" fill="#1c1c1c" stroke="#333" stroke-width="0.5"/>
+          <!-- right calf -->
+          <rect x="55" y="168" width="14" height="31" rx="5" fill="#1c1c1c" stroke="#333" stroke-width="0.5" data-muscle="calves"/>
+        </svg>
+      </div>
+      <div style="display:flex;justify-content:center;gap:32px;margin-bottom:1.25rem">
+        <span style="font-size:0.65rem;color:var(--muted);font-family:'DM Mono',monospace">FRONT</span>
+        <span style="font-size:0.65rem;color:var(--muted);font-family:'DM Mono',monospace">BACK</span>
+      </div>
+    </div>
+
+    <div class="muscle-bars" id="muscleBars"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── DATA ──
+const MUSCLE_MAP = {
+  // chest
+  'bench press': ['chest','triceps','shoulders'],
+  'incline bench': ['chest','triceps','shoulders'],
+  'decline bench': ['chest','triceps'],
+  'chest press': ['chest','triceps','shoulders'],
+  'push up': ['chest','triceps','shoulders'],
+  'cable fly': ['chest'],
+  'chest fly': ['chest'],
+  'dumbbell fly': ['chest'],
+  'pec deck': ['chest'],
+  // back
+  'pull up': ['lats','biceps','traps'],
+  'chin up': ['lats','biceps'],
+  'lat pulldown': ['lats','biceps'],
+  'row': ['lats','traps','biceps','lowerback'],
+  'barbell row': ['lats','traps','biceps','lowerback'],
+  'dumbbell row': ['lats','biceps'],
+  'cable row': ['lats','traps','biceps'],
+  'deadlift': ['lowerback','glutes','hamstrings','traps','lats'],
+  'romanian deadlift': ['hamstrings','glutes','lowerback'],
+  'rdl': ['hamstrings','glutes','lowerback'],
+  'good morning': ['hamstrings','lowerback'],
+  'hyperextension': ['lowerback','glutes'],
+  'shrug': ['traps'],
+  // shoulders
+  'overhead press': ['shoulders','triceps','traps'],
+  'ohp': ['shoulders','triceps'],
+  'military press': ['shoulders','triceps'],
+  'shoulder press': ['shoulders','triceps'],
+  'lateral raise': ['shoulders'],
+  'front raise': ['shoulders'],
+  'rear delt': ['reardelt','traps'],
+  'face pull': ['reardelt','traps'],
+  'arnold press': ['shoulders','triceps'],
+  // arms
+  'bicep curl': ['biceps','forearms'],
+  'curl': ['biceps','forearms'],
+  'hammer curl': ['biceps','forearms'],
+  'preacher curl': ['biceps'],
+  'concentration curl': ['biceps'],
+  'tricep': ['triceps'],
+  'skull crusher': ['triceps'],
+  'tricep pushdown': ['triceps'],
+  'close grip bench': ['triceps','chest'],
+  'dips': ['triceps','chest','shoulders'],
+  'forearm': ['forearms'],
+  'wrist curl': ['forearms'],
+  // legs
+  'squat': ['quads','glutes','hamstrings','lowerback'],
+  'leg press': ['quads','glutes','hamstrings'],
+  'leg extension': ['quads'],
+  'leg curl': ['hamstrings'],
+  'lunge': ['quads','glutes','hamstrings'],
+  'split squat': ['quads','glutes','hamstrings'],
+  'hip thrust': ['glutes','hamstrings'],
+  'glute bridge': ['glutes','hamstrings'],
+  'calf raise': ['calves'],
+  'seated calf': ['calves'],
+  'hack squat': ['quads','glutes'],
+  // core
+  'plank': ['abs','lowerback'],
+  'crunch': ['abs'],
+  'sit up': ['abs'],
+  'leg raise': ['abs'],
+  'ab': ['abs'],
+  'cable crunch': ['abs'],
+  'russian twist': ['abs'],
+};
+
+const MUSCLE_COLORS = {
+  chest:     '#e05252',
+  lats:      '#5b9cf6',
+  traps:     '#5b9cf6',
+  shoulders: '#f5a623',
+  biceps:    '#4fc97a',
+  triceps:   '#4fc97a',
+  forearms:  '#4fc97a',
+  quads:     '#c47ef5',
+  hamstrings:'#c47ef5',
+  glutes:    '#c47ef5',
+  calves:    '#c47ef5',
+  abs:       '#e8d5b0',
+  lowerback: '#5b9cf6',
+  reardelt:  '#f5a623',
+};
+
+const SVG_MUSCLE_IDS = {
+  chest:      ['f-chest'],
+  lats:       ['b-lats'],
+  traps:      ['b-traps'],
+  shoulders:  ['f-shoulders'],
+  reardelt:   ['b-reardelt'],
+  biceps:     ['f-biceps'],
+  triceps:    ['b-triceps'],
+  forearms:   ['f-forearms'],
+  quads:      ['f-quads'],
+  hamstrings: ['b-hamstrings'],
+  glutes:     ['b-glutes'],
+  calves:     ['f-calves','b-calves'],
+  abs:        ['f-abs'],
+  lowerback:  ['b-lowerback'],
+};
+
+const MUSCLE_LABELS = {
+  chest:'Chest', lats:'Lats', traps:'Traps', shoulders:'Shoulders',
+  reardelt:'Rear delt', biceps:'Biceps', triceps:'Triceps', forearms:'Forearms',
+  quads:'Quads', hamstrings:'Hamstrings', glutes:'Glutes', calves:'Calves',
+  abs:'Abs', lowerback:'Lower back'
+};
+
+let workouts = [];
+let weekOffset = 0;
+let musclePeriod = 'week';
+let exCount = 0;
+
+function loadData() {
+  try { const r = localStorage.getItem('ironlog_v2'); if(r) workouts = JSON.parse(r); } catch(e) {}
+}
+function saveData() {
+  try { localStorage.setItem('ironlog_v2', JSON.stringify(workouts)); } catch(e) {}
+}
+
+function fmtDate(d) { return d.toISOString().split('T')[0]; }
+function today() { return fmtDate(new Date()); }
+
+function getMusclesForExercise(name) {
+  const n = name.toLowerCase();
+  for (const [key, muscles] of Object.entries(MUSCLE_MAP)) {
+    if (n.includes(key)) return muscles;
+  }
+  return [];
+}
+
+function addExRow() {
+  const id = exCount++;
+  const row = document.createElement('div');
+  row.className = 'exercise-row';
+  row.id = 'exrow_'+id;
+  row.innerHTML = `
+    <button class="del-ex" onclick="document.getElementById('exrow_${id}').remove()" title="Remove exercise">✕</button>
+    <div class="ex-main">
+      <input class="ex-name-input" placeholder="Exercise name" id="en_${id}" oninput="updateMuscleBadge(${id})" />
+      <span class="muscle-badge" id="eb_${id}">—</span>
+    </div>
+    <table class="sets-table">
+      <thead>
+        <tr>
+          <th class="set-num-col">Set</th>
+          <th>Reps</th>
+          <th>Weight</th>
+          <th>Notes</th>
+          <th class="del-col"></th>
+        </tr>
+      </thead>
+      <tbody id="sets_${id}"></tbody>
+    </table>
+    <button class="add-set-btn" onclick="addSetRow(${id})">
+      <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><line x1="5" y1="1" x2="5" y2="9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="1" y1="5" x2="9" y2="5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      Add set
+    </button>`;
+  document.getElementById('exList').appendChild(row);
+  addSetRow(id);
+  addSetRow(id);
+  addSetRow(id);
+}
+
+function addSetRow(exId) {
+  const tbody = document.getElementById('sets_'+exId);
+  if (!tbody) return;
+  const setNum = tbody.querySelectorAll('tr').length + 1;
+  const sid = exId + '_' + setNum + '_' + Date.now();
+  const tr = document.createElement('tr');
+  tr.id = 'setrow_'+sid;
+
+  // pre-fill reps/weight from previous set
+  const prevRows = tbody.querySelectorAll('tr');
+  let prevReps = '', prevWeight = '';
+  if (prevRows.length > 0) {
+    const lastRow = prevRows[prevRows.length - 1];
+    prevReps = lastRow.querySelector('[data-field="reps"]')?.value || '';
+    prevWeight = lastRow.querySelector('[data-field="weight"]')?.value || '';
+  }
+
+  tr.innerHTML = `
+    <td class="set-num">${setNum}</td>
+    <td><input type="number" placeholder="10" data-field="reps" value="${prevReps}" min="1" /></td>
+    <td><input type="number" placeholder="0" data-field="weight" value="${prevWeight}" min="0" step="0.5" /></td>
+    <td><input type="text" placeholder="e.g. easy" data-field="note" style="font-size:0.75rem" /></td>
+    <td><button class="set-del-btn" onclick="removeSetRow('${sid}', ${exId})">✕</button></td>`;
+  tbody.appendChild(tr);
+}
+
+function removeSetRow(sid, exId) {
+  const row = document.getElementById('setrow_'+sid);
+  if (row) row.remove();
+  renumberSets(exId);
+}
+
+function renumberSets(exId) {
+  const tbody = document.getElementById('sets_'+exId);
+  if (!tbody) return;
+  tbody.querySelectorAll('tr').forEach((tr, i) => {
+    const numCell = tr.querySelector('.set-num');
+    if (numCell) numCell.textContent = i + 1;
+  });
+}
+
+function updateMuscleBadge(id) {
+  const name = document.getElementById('en_'+id).value;
+  const muscles = getMusclesForExercise(name);
+  const badge = document.getElementById('eb_'+id);
+  badge.textContent = muscles.length ? muscles.slice(0,2).map(m=>MUSCLE_LABELS[m]).join(', ') : '—';
+}
+
+function saveWorkout() {
+  const name = document.getElementById('wName').value.trim();
+  const date = document.getElementById('wDate').value;
+  const duration = parseInt(document.getElementById('wDuration').value) || 0;
+  const type = document.getElementById('wType').value;
+  const notes = document.getElementById('wNotes').value.trim();
+  if (!name || !date) { showToast('Add a name and date'); return; }
+
+  const exercises = [];
+  document.querySelectorAll('[id^="en_"]').forEach(el => {
+    const exId = el.id.split('_')[1];
+    if (!el.value.trim()) return;
+    const tbody = document.getElementById('sets_'+exId);
+    const sets = [];
+    if (tbody) {
+      tbody.querySelectorAll('tr').forEach(tr => {
+        const reps = tr.querySelector('[data-field="reps"]')?.value || '';
+        const weight = tr.querySelector('[data-field="weight"]')?.value || '';
+        const note = tr.querySelector('[data-field="note"]')?.value || '';
+        if (reps || weight) sets.push({ reps, weight, note });
+      });
+    }
+    exercises.push({
+      name: el.value.trim(),
+      sets,
+      muscles: getMusclesForExercise(el.value.trim())
+    });
+  });
+
+  workouts.unshift({ id: Date.now(), name, date, duration, type, notes, exercises });
+  saveData();
+
+  document.getElementById('wName').value = '';
+  document.getElementById('wDuration').value = '';
+  document.getElementById('wDate').value = today();
+  document.getElementById('wNotes').value = '';
+  document.getElementById('exList').innerHTML = '';
+  exCount = 0;
+  addExRow();
+
+  updateMuscleMap();
+  showToast('Workout saved');
+  showTab('history');
+}
+
+function deleteWorkout(id) {
+  workouts = workouts.filter(w => w.id !== id);
+  saveData();
+  renderHistory();
+  updateMuscleMap();
+}
+
+// ── HISTORY ──
+function getWeekDates(offset) {
+  const now = new Date();
+  const day = now.getDay();
+  const mon = new Date(now);
+  mon.setDate(now.getDate() - (day===0?6:day-1) + offset*7);
+  mon.setHours(0,0,0,0);
+  const sun = new Date(mon); sun.setDate(mon.getDate()+6);
+  return { mon, sun };
+}
+
+function changeWeek(dir) {
+  weekOffset += dir;
+  renderHistory();
+}
+
+function renderHistory() {
+  const { mon, sun } = getWeekDates(weekOffset);
+  const label = weekOffset === 0 ? 'This week' :
+    weekOffset === -1 ? 'Last week' :
+    `${mon.toLocaleDateString('en-US',{month:'short',day:'numeric'})} — ${sun.toLocaleDateString('en-US',{month:'short',day:'numeric'})}`;
+  document.getElementById('weekLabel').textContent = label;
+
+  const inWeek = workouts.filter(w => {
+    const d = new Date(w.date+'T00:00:00');
+    return d >= mon && d <= sun;
+  });
+
+  const cont = document.getElementById('historyList');
+  if (!inWeek.length) {
+    cont.innerHTML = '<div class="empty"><svg width="32" height="32" viewBox="0 0 32 32" fill="none"><rect x="4" y="6" width="24" height="22" rx="3" stroke="#444" stroke-width="1.5"/><line x1="10" y1="2" x2="10" y2="10" stroke="#444" stroke-width="1.5" stroke-linecap="round"/><line x1="22" y1="2" x2="22" y2="10" stroke="#444" stroke-width="1.5" stroke-linecap="round"/><line x1="8" y1="16" x2="24" y2="16" stroke="#444" stroke-width="1.5" stroke-linecap="round"/><line x1="8" y1="22" x2="18" y2="22" stroke="#444" stroke-width="1.5" stroke-linecap="round"/></svg>No workouts logged this week</div>';
+    return;
+  }
+
+  cont.innerHTML = inWeek.map(w => {
+    const allMuscles = [...new Set(w.exercises.flatMap(e => e.muscles||[]))];
+    const d = new Date(w.date+'T00:00:00');
+    const dateStr = d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+    return `<div class="log-entry" onclick="toggleLog(${w.id})">
+      <div class="log-header">
+        <span class="log-title">${w.name}</span>
+        <div class="log-meta">
+          <span class="log-date">${dateStr}</span>
+          ${w.duration ? `<span class="log-dur">${w.duration}m</span>` : ''}
+        </div>
+      </div>
+      <div class="log-body" id="lb_${w.id}">
+        ${w.exercises.map(e => {
+          const setsData = e.sets || [];
+          const legacySummary = !setsData.length && (e.reps || e.weight)
+            ? `<span class="log-ex-stats">${[e.sets&&e.sets+'×',e.reps,e.weight].filter(Boolean).join(' ')}</span>` : '';
+          return `<div style="padding:8px 0;border-bottom:1px solid var(--border)">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:${setsData.length?'6px':'0'}">
+              <span class="log-ex-name">${e.name}</span>
+              ${legacySummary}
+              ${setsData.length ? `<span style="font-size:0.7rem;color:var(--muted);font-family:'DM Mono',monospace">${setsData.length} set${setsData.length!==1?'s':''}</span>` : ''}
+            </div>
+            ${setsData.length ? `
+            <table style="width:100%;border-collapse:collapse;margin-top:4px">
+              <tr>
+                <th style="font-size:0.58rem;color:#444;font-family:'DM Mono',monospace;font-weight:400;text-align:center;padding:2px 4px;width:28px">SET</th>
+                <th style="font-size:0.58rem;color:#444;font-family:'DM Mono',monospace;font-weight:400;text-align:center;padding:2px 4px">REPS</th>
+                <th style="font-size:0.58rem;color:#444;font-family:'DM Mono',monospace;font-weight:400;text-align:center;padding:2px 4px">WEIGHT</th>
+                <th style="font-size:0.58rem;color:#444;font-family:'DM Mono',monospace;font-weight:400;text-align:left;padding:2px 4px">NOTE</th>
+              </tr>
+              ${setsData.map((s,i)=>`<tr>
+                <td style="text-align:center;font-size:0.7rem;color:var(--muted);font-family:'DM Mono',monospace;padding:3px 4px">${i+1}</td>
+                <td style="text-align:center;font-size:0.78rem;font-family:'DM Mono',monospace;color:var(--text);padding:3px 4px">${s.reps||'—'}</td>
+                <td style="text-align:center;font-size:0.78rem;font-family:'DM Mono',monospace;color:var(--text);padding:3px 4px">${s.weight ? s.weight+'<span style="color:var(--muted);font-size:0.65rem">lb</span>' : '—'}</td>
+                <td style="text-align:left;font-size:0.7rem;font-family:'DM Mono',monospace;color:var(--muted);padding:3px 4px">${s.note||''}</td>
+              </tr>`).join('')}
+            </table>` : ''}
+          </div>`;
+        }).join('')}
+        ${allMuscles.length ? `<div class="log-muscles">${allMuscles.map(m=>`<span class="log-muscle-tag" style="background:${MUSCLE_COLORS[m]}22;color:${MUSCLE_COLORS[m]}">${MUSCLE_LABELS[m]}</span>`).join('')}</div>` : ''}
+        ${w.notes ? `<div style="font-size:0.78rem;color:var(--muted);margin-top:8px;font-style:italic">"${w.notes}"</div>` : ''}
+        <button class="del-workout" onclick="event.stopPropagation();deleteWorkout(${w.id})">Delete workout</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleLog(id) {
+  const el = document.getElementById('lb_'+id);
+  el.classList.toggle('open');
+}
+
+// ── MUSCLE MAP ──
+function getWorkoutsForPeriod(period) {
+  const now = new Date(); now.setHours(0,0,0,0);
+  return workouts.filter(w => {
+    const d = new Date(w.date+'T00:00:00');
+    if (period === 'week') {
+      const day = now.getDay();
+      const mon = new Date(now); mon.setDate(now.getDate()-(day===0?6:day-1));
+      return d >= mon;
+    } else if (period === 'month') {
+      const m = new Date(now); m.setDate(1);
+      return d >= m;
+    }
+    return true;
+  });
+}
+
+function updateMuscleMap() {
+  const ws = getWorkoutsForPeriod(musclePeriod);
+  const counts = {};
+  ws.forEach(w => {
+    w.exercises.forEach(e => {
+      (e.muscles||[]).forEach(m => { counts[m] = (counts[m]||0) + 1; });
+    });
+  });
+
+  const max = Math.max(1, ...Object.values(counts));
+
+  // reset all SVG muscles
+  Object.values(SVG_MUSCLE_IDS).flat().forEach(id => {
+    const el = document.getElementById(id);
+    if (el) { el.style.fill = '#1c1c1c'; el.style.stroke = '#333'; el.style.strokeWidth = '0.5'; }
+  });
+
+  // color active muscles
+  Object.entries(counts).forEach(([m, cnt]) => {
+    const ids = SVG_MUSCLE_IDS[m] || [];
+    const intensity = cnt / max;
+    const color = MUSCLE_COLORS[m] || '#e8d5b0';
+    ids.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.style.fill = hexToRgba(color, 0.15 + intensity * 0.75);
+        el.style.stroke = color;
+        el.style.strokeWidth = '1';
+      }
+    });
+  });
+
+  // render bars
+  const sorted = Object.entries(counts).sort((a,b)=>b[1]-a[1]);
+  const cont = document.getElementById('muscleBars');
+  if (!sorted.length) {
+    cont.innerHTML = '<div style="font-size:0.75rem;color:var(--muted);text-align:center;padding:1rem 0">No data yet — log workouts to see muscle activation</div>';
+    return;
+  }
+  cont.innerHTML = sorted.map(([m, cnt], i) => {
+    const pct = Math.round(cnt/max*100);
+    const color = MUSCLE_COLORS[m] || '#e8d5b0';
+    return `<div class="muscle-bar-row">
+      <span class="muscle-bar-name">${MUSCLE_LABELS[m]||m}</span>
+      <div class="muscle-bar-track">
+        <div class="muscle-bar-fill${i===0?' top':''}" style="width:${pct}%;background:${color}"></div>
+      </div>
+      <span class="muscle-bar-val">${cnt}</span>
+    </div>`;
+  }).join('');
+}
+
+function setMusclePeriod(p, btn) {
+  musclePeriod = p;
+  document.querySelectorAll('.period-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const labels = {week:'This week',month:'This month',all:'All time'};
+  document.getElementById('muscleSubtitle').textContent = `${labels[p]} — based on logged exercises`;
+  updateMuscleMap();
+}
+
+function hexToRgba(hex, alpha) {
+  const r = parseInt(hex.slice(1,3),16);
+  const g = parseInt(hex.slice(3,5),16);
+  const b = parseInt(hex.slice(5,7),16);
+  return `rgba(${r},${g},${b},${alpha})`;
+}
+
+// ── STATS ──
+function renderStats() {
+  const totalMins = workouts.reduce((s,w)=>s+(w.duration||0),0);
+  const avgMins = workouts.length ? Math.round(totalMins/workouts.length) : 0;
+
+  // streak
+  let streak = 0;
+  const now = new Date(); now.setHours(0,0,0,0);
+  const dateSet = new Set(workouts.map(w=>w.date));
+  for (let i=0;i<365;i++) {
+    const d = new Date(now); d.setDate(now.getDate()-i);
+    if (dateSet.has(fmtDate(d))) streak++; else break;
+  }
+
+  document.getElementById('statsGrid').innerHTML = `
+    <div class="stat-card"><div class="stat-val">${workouts.length}</div><div class="stat-lbl">Total workouts</div></div>
+    <div class="stat-card"><div class="stat-val">${totalMins}m</div><div class="stat-lbl">Total training time</div></div>
+    <div class="stat-card"><div class="stat-val">${avgMins}m</div><div class="stat-lbl">Avg session</div></div>
+    <div class="stat-card"><div class="stat-val">${streak}</div><div class="stat-lbl">Day streak</div></div>`;
+
+  // top exercises by volume
+  const exVol = {};
+  workouts.forEach(w => {
+    w.exercises.forEach(e => {
+      let vol = 0;
+      if (e.sets && Array.isArray(e.sets)) {
+        e.sets.forEach(s => {
+          const reps = parseFloat(s.reps) || 1;
+          const weight = parseFloat(s.weight) || 1;
+          vol += reps * weight;
+        });
+      } else {
+        const sets = parseFloat(e.sets) || 1;
+        const reps = parseFloat(e.reps) || 1;
+        const weight = parseFloat(e.weight) || 1;
+        vol = sets * reps * weight;
+      }
+      exVol[e.name] = (exVol[e.name] || 0) + vol;
+    });
+  });
+  const sorted = Object.entries(exVol).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  const maxVol = Math.max(1,...sorted.map(e=>e[1]));
+  document.getElementById('topExercises').innerHTML = sorted.length ? sorted.map(([name,vol])=>`
+    <div class="muscle-bar-row" style="margin-bottom:10px">
+      <span class="muscle-bar-name" style="width:120px;font-size:0.7rem">${name}</span>
+      <div class="muscle-bar-track">
+        <div class="muscle-bar-fill" style="width:${Math.round(vol/maxVol*100)}%"></div>
+      </div>
+    </div>`).join('') : '<div style="font-size:0.78rem;color:var(--muted)">No data yet</div>';
+}
+
+// ── UI ──
+function showTab(t) {
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+t).classList.add('active');
+  document.querySelectorAll('.tab-btn').forEach(b=>{
+    if (b.textContent.toLowerCase().includes(t==='add'?'log':t)) b.classList.add('active');
+  });
+  if (t==='history') renderHistory();
+  if (t==='stats') renderStats();
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2500);
+}
+
+function init() {
+  loadData();
+  const now = new Date();
+  document.getElementById('hDate').textContent = now.toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'});
+  document.getElementById('hDay').textContent = now.toLocaleDateString('en-US',{weekday:'long'});
+  document.getElementById('wDate').value = today();
+  addExRow();
+  updateMuscleMap();
+}
+
+init();
+</script>
+</body>
+</html>
